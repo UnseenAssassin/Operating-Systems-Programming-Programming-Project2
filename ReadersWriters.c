@@ -33,9 +33,11 @@ void threadSleep(int range, int base) {
 
 void* readers(void* args) {
     int id = *((int*)args);
-    threadSleep(rOOCrange, rOOCbase);
 
     while (keepgoing) {
+        // Sleep outside of critical section.
+        threadSleep(rOOCrange, rOOCbase);
+
         // Acquire reader lock.
         sem_wait(&mutex);
         readCount++;
@@ -50,6 +52,8 @@ void* readers(void* args) {
         sem_wait(&count_mutex);
         totalReads++;
         sem_post(&count_mutex);
+
+        // Sleep inside of critical section.
         printf("Reader %d starting to read\n", id);
         threadSleep(rICrange, rICbase);
         printf("Reader %d finishing reading\n", id);
@@ -63,7 +67,6 @@ void* readers(void* args) {
         }
 
         sem_post(&mutex);
-        threadSleep(rOOCrange, rOOCbase);
     }
 
     printf("Reader %d quitting\n", id);
@@ -72,9 +75,11 @@ void* readers(void* args) {
 
 void* writers(void* args) {
     int id = *((int*)args);
-    threadSleep(wOOCrange, wOOCbase);
 
     while (keepgoing) {
+        // Sleep outside of critical section.
+        threadSleep(wOOCrange, wOOCbase);
+
         // Acquire writer lock.
         sem_wait(&rw_mutex);
 
@@ -82,13 +87,14 @@ void* writers(void* args) {
         sem_wait(&count_mutex);
         totalWrites++;
         sem_post(&count_mutex);
+
+        // Sleep inside of critical section.
         printf("Writer %d starting to write\n", id);
         threadSleep(wICrange, wICbase);
         printf("Writer %d finishing writing\n", id);
 
         // Release writer lock.
         sem_post(&rw_mutex);
-        threadSleep(wOOCrange, wOOCbase);
     }
 
     printf("Writer %d quitting\n", id);
